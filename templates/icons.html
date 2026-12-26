@@ -1,0 +1,17 @@
+{% macro icon(name,size=22) %}
+<svg aria-hidden="true" width="{{size}}" height="{{size}}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+{% if name=="person" %}<path d="M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-2a6 5 0 0 1 6-5h4a6 5 0 0 1 6 5v2"/>{% endif %}
+{% if name=="list" %}<path d="M6 4H4v17h16V4h-3M9 2h6v5H9zM8 12h8m-8 4h5"/>{% endif %}
+{% if name=="pin" %}<path d="M19 10c0 6-7 12-7 12S5 16 5 10a7 7 0 0 1 14 0M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/>{% endif %}
+{% if name=="water" %}<path d="M12 2C10 6 5 10 5 15a7 7 0 0 0 14 0c0-5-5-9-7-13ZM9 15q0 2 2 3"/>{% endif %}
+{% if name=="wifi" %}<path d="M2 8a16 16 0 0 1 20 0M5 12a11 11 0 0 1 14 0M8.5 16a6 6 0 0 1 7 0M12 20h.01"/>{% endif %}
+{% if name=="light" %}<path d="M9 17h6c0-3 4-4 4-8a7 7 0 0 0-14 0c0 4 4 5 4 8Zm1 4h4"/>{% endif %}
+{% if name=="clean" %}<path d="M9 4Q10 12 17 13 10 14 9 22 8 14 2 13 8 12 9 4ZM18 2v6m-3-3h6M19 16v4m-2-2h4"/>{% endif %}
+{% if name=="other" %}<path d="M5 12h.1M12 12h.1m6.9 0h.1M22 12A10 10 0 1 1 2 12a10 10 0 1 1 20 0"/>{% endif %}
+{% if name=="screen" %}<path d="M2 4h20v13H2zM12 17v4m-5 0h10"/>{% endif %}
+{% if name=="ac" %}<path d="M3 8h11a3 3 0 1 0-3-3M2 12h17a2 2 0 1 0-2-2M4 16h10a3 3 0 1 1-3 3"/>{% endif %}
+{% if name=="arrow" %}<path d="M5 12h14m-6-6 6 6-6 6"/>{% endif %}
+{% if name=="back" %}<path d="M19 12H5m6-6-6 6 6 6"/>{% endif %}
+{% if name=="check" %}<path d="M4 12l5 5L20 6"/>{% endif %}
+</svg>
+{% endmacro %}

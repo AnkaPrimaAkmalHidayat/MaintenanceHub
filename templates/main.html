@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MaintenanceHub · Laporan fasilitas</title>
+<link rel="stylesheet" href="/static/main.css">
+<script src="/static/main.js" defer></script>
+</head>
+{% from 'icons.html' import icon %}
+{% macro csrf() %}<input type="hidden" name="csrf" value="{{session.csrf}}">{% endmacro %}
+{% macro back(href,text='Kembali') %}<a class="btn link back" href="{{href}}">{{icon('back',18)}}{{text}}</a>{% endmacro %}
+{% macro title(t) %}
+<div class="between"><div class="row"><span class="ico">{{icon(choices[t.issue])}}</span><div><h3>{{t.issue}}</h3><small>#{{t.id}} · {{t.total}} pelapor</small></div></div>
+<span class="tag s{{t.status}}">{{states[t.status]}}</span></div>
+{% endmacro %}
+{% macro follow(t) %}
+{% if not t.mine and t.status!=2 and t.issue!='Masalah lain' %}
+<form method="post" action="/ikuti/{{t.token}}">{{csrf()}}<button class="wide primary">Saya juga mengalami</button></form>
+{% endif %}
+{% endmacro %}
+<body>
+<header><nav>
+<a href="/">{% include 'logo.html' %}</a>
+<div class="row">
+{% if session.uid %}
+<a class="btn link" href="/kelola">Kelola</a><form method="post" action="/keluar">{{csrf()}}<button class="link">Keluar</button></form>
+{% else %}<a class="btn link" href="/akun/masuk">{{icon('person',18)}}Masuk</a>{% endif %}
+</div></nav></header>
+<main>
+{% for m in get_flashed_messages() %}<div class="summary" role="status">{{m}}</div>{% endfor %}
+{% if view=='home' %}
+<section class="hero intro">{% include 'art.html' %}
+<div><small>{{icon("pin",18)}} Pelaporan fasilitas</small>
+<h1>Fasilitas bermasalah?<br>Laporkan di sini.</h1>
+<p>Gunakan kode lokasi atau pindai QR di tempatmu. Kamu bisa langsung melapor tanpa akun.</p></div>
+</section>
+<form class="panel lookup" action="/cari">
+<h2>Masukkan kode lokasi</h2>
+<p id="hint">Cari 8 karakter pada stiker dari pengelola.</p>
+<div class="entry"><input type="text" name="kode" aria-label="Kode lokasi" aria-describedby="hint" autocapitalize="characters" placeholder="Kode lokasi" maxlength="9" required><button class="primary">Buka lokasi {{icon('arrow',18)}}</button></div>
+</form>
+<section class="panel org">
+<div class="row"><span class="ico c2">{{icon("list",24)}}</span><div><h2>Kelola fasilitas</h2>
+<p>Buat QR untuk setiap ruang dan pantau perbaikan hingga selesai.</p></div></div>
+<div class="actions">
+{% if session.uid %}<a class="btn primary" href="/kelola">Buka lokasi saya</a>
+{% else %}<a class="btn primary" href="/akun/daftar">Buat akun gratis</a><a class="btn" href="/akun/masuk">Masuk sebagai pengelola</a>{% endif %}
+</div></section>
+{% elif view in ('masuk','daftar') %}
+{% set new=view=='daftar' %}
+{{back('/')}}
+<section class="hero">{% include 'art.html' %}<div><small>Pengelola fasilitas</small><h1>{{'Buat akun gratis' if new else 'Selamat datang'}}</h1></div></section>
+<form method="post" class="panel">{{csrf()}}
+{% if err %}<div class="warn" role="alert">{{err}}</div>{% endif %}
+<label for="name">Nama pengguna</label><input id="name" name="name" type="text" required minlength="3" maxlength="40" autocomplete="username" value="{{request.form.get('name','')}}">
+{% if new %}<p class="sub">Gunakan huruf, angka, titik, garis bawah, atau tanda hubung.</p>{% endif %}
+<label for="pass">Kata sandi</label>
+<input type="password" id="pass" name="password" minlength="8" maxlength="128" required autocomplete="{{'new-password' if new else 'current-password'}}">
+{% if new %}<p class="sub">Minimal 8 karakter. Simpan di tempat aman karena pemulihan akun belum tersedia.</p>{% endif %}
+<button class="primary wide space">{{'Buat akun' if new else 'Masuk'}} {{icon('arrow',18)}}</button>
+<a class="btn wide link" href="/akun/{{'masuk' if new else 'daftar'}}">{{'Sudah punya akun? Masuk' if new else 'Belum punya akun? Daftar gratis'}}</a>
+</form>
+{% elif view=='create' %}
+{{back('/')}}
+<h1>Tambah lokasi</h1>
+<p>Setiap ruang mendapat satu kode dan QR sendiri.</p>
+<form class="panel" method="post">{{csrf()}}
+{% if err %}<div class="warn">{{err}}</div>{% endif %}
+<label for="building">Nama tempat</label><input id="building" type="text" name="building" maxlength="65" placeholder="Nama gedung, sekolah, atau kos" required>
+<label for="room">Ruang atau fasilitas</label><input id="room" type="text" name="room" maxlength="65" placeholder="Nama ruang dan lantai" required>
+<label for="kind">Jenis lokasi</label><select id="kind" name="kind">{% for k in presets %}<option>{{k}}</option>{% endfor %}</select>
+<p class="sub">Pilihan masalah akan menyesuaikan jenis lokasi. Nama tempat dan ruang terlihat oleh semua pemegang kode.</p>
+<button class="wide primary space">Simpan dan buat QR {{icon('arrow')}}</button>
+</form>
+{% elif view=='error' %}
+<h1>Permintaan belum berhasil</h1><p>{{message}}</p>{{back('/','Ke halaman utama')}}
+{% else %}
+{% if view=='manage' %}
+<div class="between tools">
+<details><summary>Lokasi saya ({{places|length}})</summary><div class="placeList">{% for place in places %}<a href="/kelola/{{place.code}}" class="btn link">{{place.building}} · {{place.room}}</a>{% endfor %}</div></details>
+<a class="btn mini" href="/lokasi">＋ Tambah lokasi</a></div>
+{% elif view in ['status','report'] %}{{back(('/kelola/' if manual else '/l/')+p.code)}}{% endif %}
+<section class="hero">{% include 'art.html' %}<div><small>{{icon("pin",18)}} {{p.building}}</small>
+<h1>{{p.room}}</h1><small>Kode {{p.code}}</small></div></section>
+{% if view=='manage' %}
+<section class="panel sticker">
+<div class="qrrow">
+<img class="qr" src="/qr/{{p.code}}.png" alt="QR untuk membuka halaman pelaporan">
+<div class="grow"><div class="smallcaps">Kode lokasi</div><h2 class="code">{{p.code}}</h2><p>Pindai QR untuk melaporkan masalah di {{p.room}}, {{p.building}}.</p></div></div>
+<p class="url">{{link}}</p>
+<div class="actions"><a class="btn" href="/l/{{p.code}}">Halaman pelapor</a><button id="copy" data-link="{{link}}">Salin tautan</button><button id="print" class="primary">Cetak QR</button></div>
+{% if local %}<p class="warn">Alamat lokal hanya bisa dibuka di komputer ini. Untuk QR lintas perangkat, atur alamat jaringan sebelum mencetak. Lihat panduan README.</p>{% endif %}
+</section>
+<div class="between section"><h2>Laporan masuk</h2><a class="btn mini" href="/l/{{p.code}}/lapor/0?asal=manual">＋ Catat laporan lisan atau WA</a></div>
+<div class="summary">{{counts[0]}} baru · {{counts[1]}} ditangani · {{counts[2]}} selesai</div>
+{% for t in rows %}
+<article class="panel">{{title(t)}}
+<p class="sub">{{'Dicatat pengelola' if t.manual else 'Dari pelapor'}} · {{t.updated|dateid}}</p>
+{% if t.note %}<p class="note">{{t.note}}</p>{% endif %}
+{% if t.photo %}<a href="/foto/{{t.token}}"><img src="/foto/{{t.token}}" loading="lazy" alt="Foto laporan {{t.id}}"></a>{% endif %}
+<div class="actions"><a class="btn" href="/status/{{t.token}}">Riwayat</a>
+{% set nxt=(t.status+1)%3 %}
+<form method="post" action="/ubah/{{t.token}}/{{nxt}}">{{csrf()}}<input type="hidden" name="manage" value="1"><button class="wide {{'primary' if nxt}}">{{actions[nxt]}}</button></form>
+</div></article>
+{% else %}<article class="panel">Belum ada laporan di lokasi ini.</article>{% endfor %}
+{% elif view=='public' %}
+<section class="section"><h2>Ada masalah apa?</h2><p>Pilih yang paling sesuai. Tidak perlu akun.</p></section>
+<div class="grid">{% for issue in options[:-1] %}<a class="btn option" href="/l/{{p.code}}/lapor/{{loop.index0}}"><span class="ico c{{loop.index0}}">{{icon(choices[issue],24)}}</span>{{issue}}</a>{% endfor %}</div>
+<a class="btn wide" href="/l/{{p.code}}/lapor/{{options|length-1}}">{{icon("other")}}Laporkan masalah lain</a>
+{% if rows %}<h2 class="section">Laporan aktif dan yang kamu ikuti</h2>{% endif %}
+{% for t in rows %}<article class="panel">{{title(t)}}<div class="actions"><a class="btn" href="/status/{{t.token}}">Lihat status</a>{{follow(t)}}</div></article>{% endfor %}
+{% elif view=='report' %}
+{% if match %}
+<article class="panel soft"><h2>Masalah yang sama?</h2><p>Ikuti laporan yang ada jika kamu mengalami masalah yang sama.</p><div class="space">{{title(match)}}</div><div class="actions"><a href="/status/{{match.token}}" class="btn">Lihat status</a>{{follow(match)}}</div></article>
+{% endif %}
+<form class="panel" method="post" enctype="multipart/form-data">{{csrf()}}
+{% if manual %}<h2>Catat laporan lisan atau WhatsApp</h2>
+<label for="issue">Jenis masalah</label><select id="issue" name="issue">{% for k in options %}<option>{{k}}</option>{% endfor %}</select>
+{% else %}<h2>{{issue}}</h2>{% if match %}<p>Isi formulir ini hanya untuk kejadian terpisah.</p>{% endif %}{% endif %}
+<label for="note">Keterangan{% if not manual and issue!='Masalah lain' %} <span class="mute">(opsional)</span>{% endif %}</label>
+<textarea name="note" id="note" maxlength="500" placeholder="Bagian mana yang bermasalah?" {{'required' if issue=='Masalah lain'}}></textarea>
+<label for="photo">Foto <span class="mute">(opsional)</span></label><input id="photo" type="file" name="photo" accept="image/jpeg,image/png,image/webp">
+<p class="sub">JPG, PNG, atau WebP hingga 5 MB. Keterangan dan foto hanya terlihat oleh pengelola.</p>
+<button class="wide primary space">{{'Simpan laporan' if manual else 'Kirim laporan'}} {{icon('arrow',18)}}</button></form>
+{% elif view=='status' %}
+<article class="panel">{{title(t)}}<h3 class="section">Perkembangan laporan</h3>
+<ol>{% for e in log %}<li><span>{{icon('check',16)}}</span>{{e.action}}<small>{{e.created|dateid}}</small></li>{% endfor %}</ol>
+<div class="actions">{{follow(t)}}
+{% if t.mine and t.status==2 %}<form method="post" action="/ubah/{{t.token}}/0">{{csrf()}}<button class="wide">Masalah belum selesai</button></form>{% endif %}
+<a class="btn" href="/status/{{t.token}}">Perbarui status</a>
+</div>
+<p class="sub space">Simpan tautan ini untuk memantau laporan. Gunakan browser yang sama untuk membuka kembali laporan yang belum selesai.</p>
+</article>
+{% endif %}
+{% endif %}
+</main>
+<footer>MaintenanceHub · Gratis untuk pelapor dan pengelola</footer>
+</body></html>
